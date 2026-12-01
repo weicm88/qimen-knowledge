@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>奇门遁甲知识库</title><style>
+body{margin:0;background:#0b1020;color:#e8edf7;font-family:system-ui,"Microsoft YaHei",sans-serif}
+header{padding:18px 24px;border-bottom:1px solid #2b3550;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+h1{font-size:18px;margin:0;color:#d8a13a}input,select,button{padding:8px 10px;border-radius:8px;border:1px solid #2b3550;background:#121b32;color:#e8edf7}
+main{max-width:1180px;margin:0 auto;padding:20px;display:grid;grid-template-columns:220px 1fr;gap:18px}
+aside button{display:block;width:100%;text-align:left;margin-bottom:5px}
+.card{padding:12px 14px;border:1px solid #2b3550;border-radius:10px;background:#10182d;margin-bottom:8px}
+.card b{color:#d8a13a}.card small{display:block;color:#8fa0c0;margin-top:4px}
+a{color:#7dd3fc}.tag{font-size:10px;border:1px solid #2b3550;border-radius:10px;padding:2px 7px;margin-left:5px}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+</style></head><body>
+<header><h1>奇门遁甲知识库</h1><input id="q" placeholder="搜索标题、摘要、用途、标签"><select id="mode"><option>条目</option><option>校勘记</option><option>版本谱系</option><option>OCR 文件</option></select></header>
+<main><aside id="cats"></aside><section id="list"></section></main>
+<script>
+let data=null, cat='全部';
+async function boot(){data=await fetch('kb.json').then(r=>r.json());renderCats();render();}
+function renderCats(){const set=new Set(data.kb.map(k=>k.cat));document.getElementById('cats').innerHTML=['全部',...set].map(c=>`<button onclick="cat='${c}';render()">${c}</button>`).join('');}
+function render(){const q=document.getElementById('q').value.toLowerCase(),mode=document.getElementById('mode').value;let rows=[];
+if(mode==='条目'){rows=data.kb.filter(k=>(cat==='全部'||k.cat===cat)&&(!q||(k.title+k.summary+k.use+(k.tags||[]).join('')).toLowerCase().includes(q))).map(k=>`<div class="card"><b>${k.title}</b><span class="tag">${k.cat}</span><span class="tag">${k.type}</span><small>${k.summary}</small><small>${k.use}</small></div>`);}
+else if(mode==='校勘记'){rows=data.collation.filter(r=>!q||(r.a+r.b+r.t).toLowerCase().includes(q)).map(r=>`<div class="card"><b>${r.a} → ${r.b}</b><small>${r.t} · 页 ${r.p||'待核'}</small></div>`);}
+else if(mode==='版本谱系'){rows=data.versionTree.filter(r=>!q||r.title.toLowerCase().includes(q)).map(r=>`<div class="card"><b>${r.title}</b><small>${r.chain.join(' → ')}</small></div>`);}
+else{rows=data.ocrFiles.filter(r=>!q||r.title.toLowerCase().includes(q)).map(r=>`<div class="card"><a href="${r.url}" target="_blank"><b>${r.title}</b></a><span class="tag">${r.category}</span><small>${r.pages} 页 · ${r.truncated==='true'?'部分 OCR':'完整'}</small></div>`);}
+document.getElementById('list').innerHTML=rows.join('')||'<p>无匹配结果</p>';}
+document.getElementById('q').oninput=render;document.getElementById('mode').onchange=render;boot();
+</script></body></html>
